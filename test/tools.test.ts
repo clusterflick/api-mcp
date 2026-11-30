@@ -173,7 +173,7 @@ describe("search_screenings", () => {
       totalFilms: number;
       onClusterflick: string;
     }[];
-    expect(first.changes[0]).toMatch(/^Any date: next showing /);
+    expect(first.changes[0]).toMatch(/^Any date: next screening /);
     expect(first.totalFilms).toBe(1);
     expect(first.onClusterflick).toContain(`${ORIGIN}/catalogue/`);
   });

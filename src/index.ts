@@ -2,6 +2,7 @@ import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
 import { env } from "cloudflare:workers";
 import { AUTHORIZE_PATH, handleDefault, type Props } from "./authorize";
 import { handleMcp, MCP_PATH } from "./handler";
+import { checkOpenRequest, REGISTER_PATH } from "./limits";
 import { LISTINGS, SCOPES } from "./scopes";
 
 /**
@@ -31,7 +32,7 @@ const provider = new OAuthProvider<Env>({
   // Document, which MCP's 2026-07-28 spec prefers (with the
   // `global_fetch_strictly_public` flag), and registering, for those that
   // don't yet. Either way the reader approves it by name.
-  clientRegistrationEndpoint: "/oauth/register",
+  clientRegistrationEndpoint: REGISTER_PATH,
   clientIdMetadataDocumentEnabled: true,
   scopesSupported: [...SCOPES, "offline_access"],
   requiredScopes: [LISTINGS],
@@ -48,7 +49,11 @@ const provider = new OAuthProvider<Env>({
 });
 
 export default {
-  fetch: (request, workerEnv, ctx) => provider.fetch(request, workerEnv, ctx),
+  async fetch(request, workerEnv, ctx) {
+    const checked = await checkOpenRequest(request, workerEnv, AUTHORIZE_PATH);
+    if (checked instanceof Response) return checked;
+    return provider.fetch(checked, workerEnv, ctx);
+  },
   /**
    * KV's own expiry removes what has expired; this sweeps what it can't,
    * grants and tokens orphaned on the way, a batch a run, carrying on where

@@ -40,6 +40,14 @@
       "namespace_id": "3001",
       "simple": { "limit": 60, "period": 60 },
     },
+    // Registrations and sign-ins per IP, before anyone has signed in: each
+    // writes to OAUTH_KV. Assistants register from their own servers, so one
+    // IP can be many readers (src/limits.ts).
+    {
+      "name": "SIGN_IN_LIMIT",
+      "namespace_id": "3002",
+      "simple": { "limit": 60, "period": 60 },
+    },
   ],
   // The OAuth store's sweep for what KV's own expiry leaves (src/index.ts).
   "triggers": { "crons": ["17 4 * * *"] },
@@ -48,7 +56,8 @@
   // custom domain above, and the OAuth addresses it builds from them stop
   // matching `MCP_ORIGIN`.
   "dev": { "port": 8789, "host": "localhost:8789" },
-  // Workers Paid has no spend cap, so a ceiling per request. An isolate's
+  // A ceiling per request. The account's Workers spending limit, if one is
+  // set, stops every Worker when it's reached, and leaves out KV. An isolate's
   // first call reads the listings: parsing 13MB, restoring them and building
   // the vocabulary took ~120ms in Node on an M-series Mac, a search after
   // that under 10ms. A preview (`wrangler dev --remote`) doesn't apply this

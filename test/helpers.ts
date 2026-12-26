@@ -25,6 +25,7 @@ import { clearCapabilities } from "../src/capability";
 import { clearAccessToken } from "@clusterflick/accounts/google-auth";
 import worker from "../src/index";
 import { clearListings } from "../src/listings";
+import { clearReaderLists } from "../src/reader-lists";
 
 export const ORIGIN = "https://clusterflick.com";
 const HOUR = 3_600_000;
@@ -582,6 +583,7 @@ export async function call(
 export function resetWorker() {
   clearListings();
   clearCapabilities();
+  clearReaderLists();
   clearAccessToken();
   useFirebaseKeys(FIREBASE_TEST_KEYS);
   vi.spyOn(env.CALL_LIMIT, "limit").mockResolvedValue({ success: true });

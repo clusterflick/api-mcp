@@ -1,4 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { env } from "cloudflare:workers";
+import {
+  clearReaderLists,
+  LISTS_TTL_MS,
+  readReaderLists,
+} from "../src/reader-lists";
 import {
   authorizeUrl,
   Browser,
@@ -100,7 +106,51 @@ describe("a connection with the reader's lists", () => {
     ).toEqual(["Rio Cinema"]);
   });
 
-  it("reads them fresh on every call", async () => {
+  it("reads them once for a run of calls", async () => {
+    const { requests } = serveSite(undefined, { store: reader(LISTS) });
+    const client = await connect(await signIn(uid));
+    requests.length = 0;
+    await call(client, "search_screenings");
+    await call(client, "get_film", { title: "Halloween" });
+    await call(client, "list_venues");
+    expect(requests.filter(({ url }) => url.includes("batchGet"))).toHaveLength(
+      1,
+    );
+  });
+
+  it("holds them for thirty seconds, each reader's their own", async () => {
+    const other = `${uid}-other`;
+    let store: Store = { [`users/${uid}`]: LISTS };
+    serveSite(undefined, {
+      get store() {
+        return store;
+      },
+    });
+    const now = Date.now();
+    const seen = async (reader: string, at: number) => [
+      ...(await readReaderLists(env, reader, at)).seen,
+    ];
+    expect(await seen(uid, now)).toEqual(["m2"]);
+    expect(await seen(other, now)).toEqual([]);
+    store = { [`users/${uid}`]: { ...LISTS, seen: {} } };
+    expect(await seen(uid, now + LISTS_TTL_MS - 1)).toEqual(["m2"]);
+    expect(await seen(uid, now + LISTS_TTL_MS)).toEqual([]);
+  });
+
+  it("never uses old ones when they can't be read again", async () => {
+    serveSite(undefined, { store: reader(LISTS) });
+    const now = Date.now();
+    await readReaderLists(env, uid, now);
+    serveSite(undefined, { store: reader(LISTS), firestoreStatus: 503 });
+    await expect(readReaderLists(env, uid, now + LISTS_TTL_MS)).rejects.toThrow(
+      "Firestore batchGet failed",
+    );
+    serveSite(undefined, { store: reader(LISTS) });
+    const lists = await readReaderLists(env, uid, now + LISTS_TTL_MS);
+    expect([...lists.seen]).toEqual(["m2"]);
+  });
+
+  it("sees a change once they're read again", async () => {
     let store = reader(LISTS);
     serveSite(undefined, {
       get store() {
@@ -117,6 +167,7 @@ describe("a connection with the reader's lists", () => {
       ...LISTS,
       seen: { ...LISTS.seen, m1: entry("Halloween") },
     });
+    clearReaderLists();
     expect(
       titles(
         (await call(client, "search_screenings", { hideSeen: true })).value,

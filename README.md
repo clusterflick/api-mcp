@@ -140,10 +140,11 @@ that long, and must open it in the same browser.
 watchlist, Seen list and venues, is the reader's to untick. A connection keeps
 the scopes it was given, so one made before a scope existed, or with it
 unticked, lacks it until the reader connects it again; `/connections` returns
-each connection's scopes for /personalise to say so. The lists are read fresh
-on each call that may use them (`src/reader-lists.ts`): one read of
-`users/{uid}`, masked to `watchlist`, `seen` and `favouriteVenues`, never
-remembered, so a film marked seen a minute ago isn't suggested. If that ever
+each connection's scopes for /personalise to say so. The lists are read
+from Firestore (`src/reader-lists.ts`), one read of `users/{uid}` masked to
+`watchlist`, `seen` and `favouriteVenues`, and held in the isolate for 30
+seconds (`LISTS_TTL_MS`): long enough that a run of calls costs one read,
+short enough that a film marked seen a minute ago isn't suggested. If that ever
 costs too much, the site already tells api-profiles when a reader's lists
 change, and could tell this Worker too. If they can't be read, the call is
 refused rather than answered without them.

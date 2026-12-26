@@ -8,6 +8,7 @@ import { env } from "cloudflare:workers";
 import type { Props } from "./authorize";
 import { hasAssistantAccess } from "./capability";
 import { UpstreamError } from "@clusterflick/accounts/google-auth";
+import { MAX_CALL_BYTES, readBody } from "./limits";
 import { readReaderLists } from "./reader-lists";
 import { LISTS } from "./scopes";
 import { createServer } from "./tools";
@@ -43,6 +44,38 @@ const json = (status: number, body: unknown, headers: HeadersInit = {}) =>
     status,
     headers: { "Cache-Control": "no-store", ...headers },
   });
+
+/** A refusal of the message itself, as JSON-RPC has it: no id to answer to. */
+const rpcRefusal = (status: number, code: number, message: string) =>
+  json(status, { jsonrpc: "2.0", error: { code, message }, id: null });
+
+/**
+ * The call's body, checked: a refusal, or the request to carry on with.
+ *
+ * A batch is refused. The SDK takes up to 100 calls in one, which the
+ * per-reader limit would count as one, each reading the reader's lists from
+ * Firestore. MCP dropped batches in its 2025-06-18 revision.
+ */
+async function checkCall(request: Request): Promise<Response | Request> {
+  if (request.method !== "POST") return request;
+  const body = await readBody(request, MAX_CALL_BYTES);
+  if (body === undefined) {
+    return rpcRefusal(
+      413,
+      -32000,
+      `A call can't be over ${MAX_CALL_BYTES} bytes.`,
+    );
+  }
+  // JSON's own whitespace, then an array: a batch, without parsing it here.
+  if (/^[\uFEFF \t\r\n]*\[/.test(body)) {
+    return rpcRefusal(
+      400,
+      -32600,
+      "Batches aren't supported: send one message a request.",
+    );
+  }
+  return new Request(request, { body });
+}
 
 export async function handleMcp(
   request: Request,
@@ -110,7 +143,13 @@ export async function handleMcp(
     });
   }
 
-  return mcp.fetch(request, {
+  const checked = await checkCall(request);
+  if (checked instanceof Response) {
+    console.log(JSON.stringify({ event: "mcp-call", uid, outcome: "refused" }));
+    return checked;
+  }
+
+  return mcp.fetch(checked, {
     authInfo: {
       token: ctx.auth.token,
       clientId: ctx.auth.clientId ?? "",

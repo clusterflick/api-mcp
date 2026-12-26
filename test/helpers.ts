@@ -576,8 +576,8 @@ export async function call(
 
 /**
  * Before each test: an isolate's state forgotten, the tests' Firebase keys,
- * and the per-reader limit always allowing, since every test signs in as the
- * same reader (its own test turns it down).
+ * and the limits always allowing, since every test signs in as the same
+ * reader, from no IP (their own tests turn them down).
  */
 export function resetWorker() {
   clearListings();
@@ -585,6 +585,7 @@ export function resetWorker() {
   clearAccessToken();
   useFirebaseKeys(FIREBASE_TEST_KEYS);
   vi.spyOn(env.CALL_LIMIT, "limit").mockResolvedValue({ success: true });
+  vi.spyOn(env.SIGN_IN_LIMIT, "limit").mockResolvedValue({ success: true });
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
   return { log, error };

@@ -187,6 +187,22 @@ server for each request, built for the reader making it. It speaks the
 2026-07-28 protocol and the stateless form of the 2025 one. A request from a
 browser page is refused unless the page is local (the MCP Inspector).
 
+**What's refused before any work is done** (`src/limits.ts`):
+
+- **A batch**, several messages in one request: the per-reader limit would
+  count its calls as one. MCP dropped batches in its 2025-06-18 revision.
+- **A call over 64KB** (`MAX_CALL_BYTES`), or with a value or a list of them
+  past the ceilings in `src/tools.ts`.
+- **A registration over 8KB** (`MAX_REGISTRATION_BYTES`): each is kept in
+  `OAUTH_KV` for 90 days.
+- **More than 60 registrations, or 60 requests to `/authorize`, a minute from
+  one IP** (`SIGN_IN_LIMIT`). Both write to `OAUTH_KV` before anyone has
+  signed in. It's generous because assistants register from their own
+  servers, so one IP can be many readers.
+
+KV is billed apart from Workers, and the account's Workers spending limit
+doesn't cover it, so a budget alert is what would notice.
+
 ## Working on it
 
 ```bash

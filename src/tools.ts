@@ -138,8 +138,21 @@ async function run(
   }
 }
 
+/**
+ * Ceilings on what a call can hold, well past anything a person would ask
+ * for: each value is looked up in turn, and a refusal quotes it back.
+ */
+export const MAX_WORDS_LENGTH = 200;
+export const MAX_TITLE_LENGTH = 300;
+export const MAX_VALUES = 50;
+
 const words = (description: string) =>
-  z.array(z.string().min(1)).min(1).optional().describe(description);
+  z
+    .array(z.string().min(1).max(MAX_WORDS_LENGTH))
+    .min(1)
+    .max(MAX_VALUES)
+    .optional()
+    .describe(description);
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -157,6 +170,7 @@ const placeInput = {
   near: z
     .string()
     .min(1)
+    .max(MAX_WORDS_LENGTH)
     .optional()
     .describe(
       "A London station (Tube, Overground, Elizabeth line or DLR) or a venue, by name. Not a postcode or a borough.",
@@ -175,6 +189,7 @@ const searchInput = z.object({
   title: z
     .string()
     .min(1)
+    .max(MAX_TITLE_LENGTH)
     .optional()
     .describe("Words in the film's or event's title."),
   from: londonDate.describe("First day, YYYY-MM-DD in London. Default: today."),
@@ -587,7 +602,11 @@ export function createServer(origin: string, reader: Reader) {
       description:
         "One film or event by title: what it is, and every showing from today, soonest first. `partOf` is the marathons, double bills and other events that also screen it: each a listing of its own, booked as a whole, so its times are the event's and are not counted in `totalShowings`. For an event, `screens` is the films in it, and a film also showing on its own carries those showings: booked separately, and not counted in the event's `totalShowings`.",
       inputSchema: z.object({
-        title: z.string().min(1).describe("The title, as it's listed."),
+        title: z
+          .string()
+          .min(1)
+          .max(MAX_TITLE_LENGTH)
+          .describe("The title, as it's listed."),
         year: z
           .string()
           .regex(/^\d{4}$/)

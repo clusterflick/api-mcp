@@ -247,6 +247,15 @@ every sign-in ends at a 404.
 `mcp.clusterflick.com` is a custom domain (`wrangler.jsonc`'s `routes`):
 Cloudflare made its DNS record and certificate on the first deploy.
 
+### The MCP Registry
+
+`server.json` describes this server to the official
+[MCP Registry](https://registry.modelcontextprotocol.io), which other
+directories copy. Publish it by running the "Publish to the MCP Registry"
+workflow from `main`; it's never done on a push. A published version can't be
+changed, so a change to `server.json` needs a new `version`, with
+`SERVER_VERSION` in `src/tools.ts` to match (`test/server-json.test.ts`).
+
 ### The service account
 
 In the Google Cloud console for `clusterflick-com`, under IAM → Service

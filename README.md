@@ -247,6 +247,40 @@ every sign-in ends at a 404.
 `mcp.clusterflick.com` is a custom domain (`wrangler.jsonc`'s `routes`):
 Cloudflare made its DNS record and certificate on the first deploy.
 
+### The MCP Registry
+
+`server.json` describes this server to the official
+[MCP Registry](https://registry.modelcontextprotocol.io), which other
+directories copy. It's published by hand, from a laptop: a published version
+can't be changed, so a change to `server.json` needs a new `version`, with
+`SERVER_VERSION` in `src/tools.ts` to match (`test/server-json.test.ts`).
+
+The name, `com.clusterflick/mcp`, is ours because we hold the domain. A key
+proves it: the public half is a TXT record on `clusterflick.com`, and the
+private half signs in to publish. Making the key, once, somewhere outside this
+repository (macOS's own `openssl` may not make this kind of key; Homebrew's
+does):
+
+```sh
+openssl genpkey -algorithm Ed25519 -out mcp-registry.pem
+echo "v=MCPv1; k=ed25519; p=$(openssl pkey -in mcp-registry.pem -pubout -outform DER | tail -c 32 | base64)"
+```
+
+Add the line it prints as a TXT record on `clusterflick.com` (name `@`) in
+Cloudflare, beside any already there, and keep `mcp-registry.pem` in a
+password manager. If it's lost or leaked, make another and replace the record.
+
+To publish, from this directory:
+
+```sh
+brew install mcp-publisher
+export MCP_PRIVATE_KEY="$(openssl pkey -in ~/path/to/mcp-registry.pem -noout -text | grep -A3 'priv:' | tail -n +2 | tr -d ' :\n')"
+mcp-publisher login dns --domain clusterflick.com
+mcp-publisher publish
+mcp-publisher logout
+unset MCP_PRIVATE_KEY
+```
+
 ### The service account
 
 In the Google Cloud console for `clusterflick-com`, under IAM → Service

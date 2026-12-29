@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.clusterflick/mcp",
+  "title": "Clusterflick",
+  "description": "Search what's on at London's cinemas: every film, venue and showtime, with links to book.",
+  "version": "1.0.0",
+  "websiteUrl": "https://clusterflick.com/assistant/",
+  "repository": {
+    "url": "https://github.com/clusterflick/api-mcp",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://clusterflick.com/images/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.clusterflick.com/mcp"
+    }
+  ]
+}

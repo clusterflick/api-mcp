@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.clusterflick/clusterflick",
+  "name": "com.clusterflick/mcp",
   "title": "Clusterflick",
   "description": "Search what's on at London's cinemas: every film, venue and showtime, with links to book.",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "websiteUrl": "https://clusterflick.com/assistant/",
   "repository": {
     "url": "https://github.com/clusterflick/api-mcp",

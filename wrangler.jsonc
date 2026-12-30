@@ -22,9 +22,9 @@
     // Public: it's in the site's Firebase web config too.
     "FIREBASE_PROJECT_ID": "clusterflick-com",
     // The token OpenAI's plugin portal gives to prove this host is ours,
-    // served at /.well-known/openai-apps-challenge. Public. Empty until the
-    // portal gives one, when the address is a 404.
-    "OPENAI_APPS_CHALLENGE": "",
+    // served at /.well-known/openai-apps-challenge. Public. Empty, the
+    // address is a 404.
+    "OPENAI_APPS_CHALLENGE": "oaqeF-CpScsTpPWlwvu9n1oLkAoroyMMuvBOmtevO70",
   },
   // This Worker's own service account, with Cloud Datastore Viewer, to read
   // a reader's capabilities. Set with `wrangler secret put`, locally in

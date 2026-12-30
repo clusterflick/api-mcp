@@ -2,6 +2,7 @@ import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
 import { env } from "cloudflare:workers";
 import { AUTHORIZE_PATH, handleDefault, type Props } from "./authorize";
 import { handleMcp, MCP_PATH } from "./handler";
+import { answerOpenAiChallenge } from "./openai-challenge";
 import { checkOpenRequest, REGISTER_PATH } from "./limits";
 import { LISTINGS, SCOPES } from "./scopes";
 
@@ -50,6 +51,8 @@ const provider = new OAuthProvider<Env>({
 
 export default {
   async fetch(request, workerEnv, ctx) {
+    const challenge = answerOpenAiChallenge(request, workerEnv);
+    if (challenge) return challenge;
     const checked = await checkOpenRequest(request, workerEnv, AUTHORIZE_PATH);
     if (checked instanceof Response) return checked;
     return provider.fetch(checked, workerEnv, ctx);

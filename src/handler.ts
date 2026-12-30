@@ -7,6 +7,7 @@ import {
 import { env } from "cloudflare:workers";
 import type { Props } from "./authorize";
 import { hasAssistantAccess } from "./capability";
+import { isChatGpt } from "./clients";
 import { UpstreamError } from "@clusterflick/accounts/google-auth";
 import { MAX_CALL_BYTES, readBody } from "./limits";
 import { readReaderLists } from "./reader-lists";
@@ -35,6 +36,7 @@ const mcp = createMcpHandler(({ authInfo }) => {
     uid,
     // Only a connection the reader gave their lists to reads them.
     canSeeLists: authInfo?.scopes.includes(LISTS) ?? false,
+    bookingLinks: !isChatGpt(authInfo?.clientId ?? ""),
     readLists: () => readReaderLists(env, uid),
   });
 });

@@ -260,6 +260,7 @@ export function serveSite(
       const url = new URL(request.url);
       requests.push({ url: request.url, cache: init?.cache });
 
+      if (url.href === CHATGPT_CLIENT_ID) return Response.json(CHATGPT_CLIENT);
       if (url.href === "https://oauth2.googleapis.com/token") {
         return Response.json({
           access_token: "google-token",
@@ -414,6 +415,27 @@ export class Browser {
 
 export const REDIRECT_URI = "https://assistant.example/callback";
 
+/**
+ * ChatGPT's own metadata document, as its developers report it: it prefers
+ * signing its token requests, and says it can go without. `redirect_uris`
+ * adds the tests' own, so the rest of the sign-in is the same.
+ */
+export const CHATGPT_CLIENT_ID = "https://chatgpt.com/oauth/client.json";
+const CHATGPT_CLIENT = {
+  client_id: CHATGPT_CLIENT_ID,
+  client_name: "ChatGPT",
+  client_uri: "https://chatgpt.com/",
+  redirect_uris: [
+    "https://chatgpt.com/connector_platform_oauth_redirect",
+    REDIRECT_URI,
+  ],
+  token_endpoint_auth_method: "private_key_jwt",
+  token_endpoint_auth_methods_supported: ["none", "private_key_jwt"],
+  jwks_uri: "https://chatgpt.com/oauth/jwks.json",
+  grant_types: ["authorization_code", "refresh_token"],
+  response_types: ["code"],
+};
+
 const base64url = (bytes: ArrayBuffer | Uint8Array) =>
   btoa(String.fromCharCode(...new Uint8Array(bytes)))
     .replace(/\+/g, "-")
@@ -503,9 +525,16 @@ export async function signInSteps(
     idToken,
     uid = UID,
     lists = true,
-  }: { idToken?: string; uid?: string; lists?: boolean } = {},
+    clientId: given,
+  }: {
+    idToken?: string;
+    uid?: string;
+    lists?: boolean;
+    /** A client with a metadata document; without one, it registers. */
+    clientId?: string;
+  } = {},
 ) {
-  const clientId = await registerClient();
+  const clientId = given ?? (await registerClient());
   const { url, verifier } = await authorizeUrl(clientId);
   const consent = await browser.fetch(url);
   const allowed = await browser.post(
@@ -525,10 +554,17 @@ export async function signInSteps(
  * across tests, so a test counting a reader's connections signs in as a
  * reader of its own (`uid`), granted in the fake Firestore.
  */
-export async function signIn(uid = UID, { lists = true } = {}) {
+export async function signIn(
+  uid = UID,
+  {
+    lists = true,
+    clientId: given,
+  }: { lists?: boolean; clientId?: string } = {},
+) {
   const { clientId, verifier, callback } = await signInSteps(new Browser(), {
     uid,
     lists,
+    clientId: given,
   });
   const location = new URL(callback.headers.get("Location")!);
   const code = location.searchParams.get("code");

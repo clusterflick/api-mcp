@@ -6,9 +6,9 @@ import { Firestore } from "@clusterflick/accounts/firestore";
 import { getAccessToken } from "@clusterflick/accounts/google-auth";
 
 /**
- * Whether a reader has `assistantAccess`, which the site grants one account
- * at a time (`npm run grant-capability`). Checked when they sign in, and
- * again on their calls.
+ * Whether a reader has `assistantAccess`, which every account does until it's
+ * revoked from one (the site's `npm run grant-capability -- --revoke`).
+ * Checked when they sign in, and again on their calls.
  */
 export const CAPABILITY = CapabilityId.AssistantAccess;
 
@@ -33,7 +33,7 @@ type CapabilityEnv = Pick<
 
 /**
  * Whether `uid` has the capability. `fresh` asks Firestore whatever was
- * remembered: at sign-in, so a reader granted it a minute ago can connect.
+ * remembered: at sign-in, so a reader given it back a minute ago can connect.
  * Throws `UpstreamError` when Firestore can't be asked, or for anything that
  * isn't a uid, rather than guessing either way.
  */

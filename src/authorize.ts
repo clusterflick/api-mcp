@@ -198,8 +198,8 @@ async function finishSignIn(request: Request, env: AuthEnv) {
     // assistant, which hears only that access was denied.
     return htmlResponse(
       noticePage(
-        "AI assistant access is by invitation",
-        "Your Clusterflick account hasn't been given access to search from an AI assistant yet.",
+        "AI assistant access isn't available on your account",
+        "If you think it should be, email hello@clusterflick.com.",
         {
           href: authorizationErrorRedirect(
             original,

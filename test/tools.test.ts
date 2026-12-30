@@ -38,6 +38,8 @@ describe("the tools", () => {
     ]);
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint).toBe(true);
+      expect(tool.title).toBeTruthy();
+      expect(tool.annotations?.title).toBe(tool.title);
     }
   });
 });

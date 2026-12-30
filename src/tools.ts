@@ -572,16 +572,20 @@ export function createServer(origin: string, reader: Reader) {
         "Clusterflick lists every film showing in London, from 500+ cinemas and venues. Times are London time. Link people to the `url` of a film or venue, and to `bookingUrl` to book. When the reader has allowed their lists, results are marked `onWatchlist`, `seen` and `yourVenue`, and searches can leave out what they've seen or keep to their watchlist or venues.",
     },
   );
-  const annotations = { readOnlyHint: true, openWorldHint: false };
+  // The title is given twice: on the tool, where the current spec has it, and in
+  // its annotations, where Claude's directory looks for it.
+  const describe = (title: string) => ({
+    title,
+    annotations: { title, readOnlyHint: true, openWorldHint: false },
+  });
 
   server.registerTool(
     "search_screenings",
     {
-      title: "Search London screenings",
+      ...describe("Search London screenings"),
       description:
         "Films and events showing in London, soonest first, with their showings. Defaults to films over the next week, everywhere. Every value is plain words, as a person would say them; a value that names nothing, or more than one thing, is an error saying which. A short answer carries `outsideDates`: how many more films match outside the dates, and when the next is on (`films: 0` means none do). An empty one carries `suggestions`: the changes that would find something, each with its count; none means nothing like it is showing. To ask whether one film is on at all, use `get_film`, which has every date.",
       inputSchema: searchInput,
-      annotations,
     },
     (input) =>
       run(origin, reader, "search_screenings", async (data, marks) =>
@@ -598,7 +602,7 @@ export function createServer(origin: string, reader: Reader) {
   server.registerTool(
     "get_film",
     {
-      title: "Get a film",
+      ...describe("Get a film"),
       description:
         "One film or event by title: what it is, and every showing from today, soonest first. `partOf` is the marathons, double bills and other events that also screen it: each a listing of its own, booked as a whole, so its times are the event's and are not counted in `totalShowings`. For an event, `screens` is the films in it, and a film also showing on its own carries those showings: booked separately, and not counted in the event's `totalShowings`.",
       inputSchema: z.object({
@@ -620,7 +624,6 @@ export function createServer(origin: string, reader: Reader) {
           .optional()
           .describe("Showings to return. Default 30."),
       }),
-      annotations,
     },
     ({ title, year, limit }) =>
       run(origin, reader, "get_film", (data, marks) => {
@@ -673,7 +676,7 @@ export function createServer(origin: string, reader: Reader) {
   server.registerTool(
     "list_venues",
     {
-      title: "List London venues",
+      ...describe("List London venues"),
       description:
         "The cinemas and venues with something showing: all of them by name, or those near a place, nearest first.",
       inputSchema: z.object({
@@ -686,7 +689,6 @@ export function createServer(origin: string, reader: Reader) {
           .optional()
           .describe("Venues to return. Default 50."),
       }),
-      annotations,
     },
     ({ near, withinMiles, limit }) =>
       run(origin, reader, "list_venues", async (data, marks) => {

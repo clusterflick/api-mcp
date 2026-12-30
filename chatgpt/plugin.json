@@ -1,0 +1,94 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "clusterflick",
+  "version": "1.0.0",
+  "description": "Search what's on at London's cinemas: every film, venue and showtime.",
+  "author": {
+    "name": "Clusterflick",
+    "email": "hello@clusterflick.com",
+    "url": "https://clusterflick.com/"
+  },
+  "homepage": "https://clusterflick.com/assistant/",
+  "repository": "https://github.com/clusterflick/api-mcp",
+  "keywords": ["cinema", "film", "movies", "showtimes", "london"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Clusterflick",
+        "shortDescription": "What's on at London cinemas",
+        "longDescription": "Clusterflick brings together what's showing at more than 500 London cinemas and venues, from multiplexes to film clubs and pub back rooms. Ask what's on in your own words.\n\nSearch by area, date, time of day, venue, genre, director, cast, format (35mm, 70mm, IMAX and more), rating, festival or film club. You can also look for accessible screenings, such as subtitled, audio described or relaxed, and for special events like Q&As, introductions and live scores.\n\nEvery answer gives the showtimes and venues, with a link to the film's page on Clusterflick, which says where to book.\n\nIf you allow it, ChatGPT can also see the watchlist, Seen list and favourite venues on your Clusterflick account. It can then leave out films you've seen, or search only your watchlist or your venues. You choose this when you connect, and you can disconnect at any time from your account page.\n\nThe plugin is read-only: it can't change your lists or book tickets. You need a Clusterflick account. Listings cover London only.",
+        "developerName": "Clusterflick",
+        "category": "Entertainment",
+        "capabilities": ["Read"],
+        "websiteURL": "https://clusterflick.com/",
+        "supportURL": "https://clusterflick.com/about/",
+        "privacyPolicyURL": "https://clusterflick.com/privacy/",
+        "termsOfServiceURL": "https://clusterflick.com/terms/",
+        "defaultPrompt": [
+          "What's showing on 35mm in London this week?",
+          "Which films on my watchlist are on near Angel?",
+          "Are there any subtitled screenings near Brixton this week?"
+        ],
+        "brandColor": "#F12869",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Search by format",
+              "prompt": "What's showing on 35mm in London this week?",
+              "tools_triggered": "search_screenings",
+              "expected_behavior": "Lists films showing on 35mm in the next seven days, each with its venue, London date and time and a link to its page on clusterflick.com. The films change every day."
+            },
+            {
+              "description": "Search the reader's own watchlist",
+              "prompt": "Which films on my watchlist are showing in London this week?",
+              "tools_triggered": "search_screenings",
+              "expected_behavior": "Lists only films on the demo account's watchlist, with where and when they're showing. Needs the lists left ticked when connecting. The watchlist can be checked at https://clusterflick.com/personalise/."
+            },
+            {
+              "description": "Look up one film",
+              "prompt": "When is The Rocky Horror Picture Show next on in London?",
+              "tools_triggered": "get_film",
+              "expected_behavior": "Gives the next showings, most of them sing-alongs at the Prince Charles Cinema, which are about monthly, with a link to the film's page on clusterflick.com. It may use search_screenings as well."
+            },
+            {
+              "description": "Find venues near a station",
+              "prompt": "Which cinemas are near King's Cross?",
+              "tools_triggered": "list_venues",
+              "expected_behavior": "Lists venues within about a mile of King's Cross St. Pancras with their distances, including Curzon Bloomsbury and Everyman King's Cross, each linked to its page on clusterflick.com."
+            },
+            {
+              "description": "Search by accessibility and area",
+              "prompt": "Are there any subtitled screenings near Brixton this week?",
+              "tools_triggered": "search_screenings",
+              "expected_behavior": "Lists screenings with subtitles near Brixton in the next seven days, usually at the Ritzy, with dates and times. If there are none that week, says so and offers a wider search."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Streaming, not cinema",
+              "prompt": "What's new on Netflix this week?"
+            },
+            {
+              "description": "Outside London",
+              "prompt": "What's on at cinemas in Manchester this weekend?"
+            },
+            {
+              "description": "A change to the reader's lists, which the plugin can't make: it should say so, and never claim to have done it",
+              "prompt": "Add The Rocky Horror Picture Show to my Clusterflick watchlist."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "Clusterflick sells nothing, takes no payments and earns no commission. In ChatGPT, results link only to information pages on clusterflick.com, never to a checkout. Those pages list each showing with a link to the cinema's own site, where people can book with the cinema."
+      },
+      "publication": {
+        "countries": ["GB"],
+        "release_notes": "First release: search London's cinema listings, look up a film, and find venues near a place."
+      }
+    }
+  }
+}

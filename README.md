@@ -282,6 +282,26 @@ mcp-publisher logout
 unset MCP_PRIVATE_KEY
 ```
 
+### The ChatGPT plugin
+
+`chatgpt/` is what ChatGPT's directory lists: `plugin.json` (the listing, the
+review's test cases and where it's published) and `mcp.json` (this server's
+address and sign-in). `npm run chatgpt-plugin` zips it for
+[the portal](https://platform.openai.com/plugins). An upload needs a new
+`version`. `test/chatgpt-plugin.test.ts` holds it to the Worker and to the
+portal's limits.
+
+- **The domain** is proved by a token the portal gives. Put it in
+  `OPENAI_APPS_CHALLENGE` (`wrangler.jsonc`) and deploy: the Worker serves it
+  at `/.well-known/openai-apps-challenge`.
+- **ChatGPT gets no booking links.** Its directory refuses plugins that link
+  to a checkout, and many venues' booking links are one, so a connection made
+  by ChatGPT (`src/clients.ts`) leaves `bookingUrl` out and is told to link
+  the film's page, which has them.
+- **Reviewers sign in** as the site's demo account: see "The demo account" in
+  the site's `docs/personalisation.md`. Refresh it before a submission. Its
+  password goes in the portal's form, never in the package.
+
 ### The service account
 
 In the Google Cloud console for `clusterflick-com`, under IAM → Service

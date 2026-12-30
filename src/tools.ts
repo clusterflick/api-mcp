@@ -58,9 +58,19 @@ import type { ReaderLists } from "./reader-lists";
 export const SERVER_NAME = "clusterflick";
 export const SERVER_VERSION = "1.0.0";
 
-/** A tool's answer: JSON, which an assistant reads as well as prose. */
-const answer = (value: unknown) => ({
-  content: [{ type: "text" as const, text: JSON.stringify(value) }],
+/**
+ * A tool's answer: JSON, which an assistant reads as well as prose. Without
+ * `bookingLinks`, every showing's `bookingUrl` is left out.
+ */
+const answer = (value: unknown, { bookingLinks }: Reader) => ({
+  content: [
+    {
+      type: "text" as const,
+      text: JSON.stringify(value, (key, field) =>
+        key === "bookingUrl" && !bookingLinks ? undefined : field,
+      ),
+    },
+  ],
 });
 
 /**
@@ -119,7 +129,7 @@ async function run(
         );
       }
     }
-    const result = answer(await tool(data, marks));
+    const result = answer(await tool(data, marks), reader);
     log("answered");
     return result;
   } catch (error) {
@@ -553,10 +563,16 @@ function upcoming(movie: Movie): Movie {
   );
 }
 
-/** Who's asking, and whether this connection may read their lists. */
+/** Who's asking, and what this connection may be given. */
 export type Reader = {
   uid: string;
   canSeeLists: boolean;
+  /**
+   * Whether showings link to the venue's booking page. Not in ChatGPT, whose
+   * directory refuses a plugin that links to a checkout, which many of them
+   * are (`src/clients.ts`): there the film's page says where to book.
+   */
+  bookingLinks: boolean;
   readLists: () => Promise<ReaderLists>;
 };
 
@@ -568,15 +584,24 @@ export function createServer(origin: string, reader: Reader) {
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     {
-      instructions:
-        "Clusterflick lists every film showing in London, from 500+ cinemas and venues. Times are London time. Link people to the `url` of a film or venue, and to `bookingUrl` to book. When the reader has allowed their lists, results are marked `onWatchlist`, `seen` and `yourVenue`, and searches can leave out what they've seen or keep to their watchlist or venues.",
+      instructions: `Clusterflick lists every film showing in London, from 500+ cinemas and venues. Times are London time. ${
+        reader.bookingLinks
+          ? "Link people to the `url` of a film or venue, and to `bookingUrl` to book."
+          : "Link people to the `url` of a film or venue. To book, link the film's `url`: its page has every showing and where to book it."
+      } When the reader has allowed their lists, results are marked \`onWatchlist\`, \`seen\` and \`yourVenue\`, and searches can leave out what they've seen or keep to their watchlist or venues.`,
     },
   );
   // The title is given twice: on the tool, where the current spec has it, and in
-  // its annotations, where Claude's directory looks for it.
+  // its annotations, where Claude's directory looks for it. ChatGPT's wants
+  // every hint said outright, `destructiveHint` included.
   const describe = (title: string) => ({
     title,
-    annotations: { title, readOnlyHint: true, openWorldHint: false },
+    annotations: {
+      title,
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   });
 
   server.registerTool(

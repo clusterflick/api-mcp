@@ -37,7 +37,11 @@ describe("the tools", () => {
       "search_screenings",
     ]);
     for (const tool of tools) {
-      expect(tool.annotations?.readOnlyHint).toBe(true);
+      expect(tool.annotations).toMatchObject({
+        readOnlyHint: true,
+        destructiveHint: false,
+        openWorldHint: false,
+      });
       expect(tool.title).toBeTruthy();
       expect(tool.annotations?.title).toBe(tool.title);
     }

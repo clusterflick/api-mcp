@@ -274,7 +274,8 @@ To publish, from this directory:
 
 ```sh
 brew install mcp-publisher
-export MCP_PRIVATE_KEY="$(openssl pkey -in ~/path/to/mcp-registry.pem -noout -text | grep -A3 'priv:' | tail -n +2 | tr -d ' :\n')"
+export MCP_PRIVATE_KEY="$(openssl pkey -in ~/path/to/mcp-registry.pem -outform DER | tail -c 32 | od -An -tx1 | tr -d ' \n')"
+echo ${#MCP_PRIVATE_KEY} # 64, or something's wrong with the key
 mcp-publisher login dns --domain clusterflick.com
 mcp-publisher publish
 mcp-publisher logout

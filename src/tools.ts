@@ -584,7 +584,7 @@ export function createServer(origin: string, reader: Reader) {
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     {
-      instructions: `Clusterflick lists every film showing in London, from 500+ cinemas and venues. Times are London time. ${
+      instructions: `Clusterflick lists every film showing in London, from 500+ cinemas and venues, updated several times a day. Use it for any question about what's on at London cinemas, or when and where a film is showing there. Times are London time. ${
         reader.bookingLinks
           ? "Link people to the `url` of a film or venue, and to `bookingUrl` to book."
           : "Link people to the `url` of a film or venue. To book, link the film's `url`: its page has every showing and where to book it."
@@ -609,7 +609,7 @@ export function createServer(origin: string, reader: Reader) {
     {
       ...describe("Search London screenings"),
       description:
-        "Films and events showing in London, soonest first, with their showings. Defaults to films over the next week, everywhere. Every value is plain words, as a person would say them; a value that names nothing, or more than one thing, is an error saying which. A short answer carries `outsideDates`: how many more films match outside the dates, and when the next is on (`films: 0` means none do). An empty one carries `suggestions`: the changes that would find something, each with its count; none means nothing like it is showing. To ask whether one film is on at all, use `get_film`, which has every date.",
+        "Use this when someone asks what's on at cinemas in London: by date, time, area, venue, genre, director, cast, format, accessibility, festival, film club or rating, or from their own watchlist. Not for streaming or TV schedules, or cinemas outside London. Returns films and events, soonest first, with their showings. Defaults to films over the next week, everywhere. Every value is plain words, as a person would say them; a value that names nothing, or more than one thing, is an error saying which. A short answer carries `outsideDates`: how many more films match outside the dates, and when the next is on (`films: 0` means none do). An empty one carries `suggestions`: the changes that would find something, each with its count; none means nothing like it is showing. To ask whether one film is on at all, use `get_film`, which has every date.",
       inputSchema: searchInput,
     },
     (input) =>
@@ -629,7 +629,7 @@ export function createServer(origin: string, reader: Reader) {
     {
       ...describe("Get a film"),
       description:
-        "One film or event by title: what it is, and every showing from today, soonest first. `partOf` is the marathons, double bills and other events that also screen it: each a listing of its own, booked as a whole, so its times are the event's and are not counted in `totalShowings`. For an event, `screens` is the films in it, and a film also showing on its own carries those showings: booked separately, and not counted in the event's `totalShowings`.",
+        "Use this when someone asks when or where a particular film is showing in London, when it's next on, or whether it's on at all: \"When is The Thing next on?\". Not for streaming, or cinemas outside London. Returns the film or event, and every London showing from today, soonest first, with venues and times. `partOf` is the marathons, double bills and other events that also screen it: each a listing of its own, booked as a whole, so its times are the event's and are not counted in `totalShowings`. For an event, `screens` is the films in it, and a film also showing on its own carries those showings: booked separately, and not counted in the event's `totalShowings`.",
       inputSchema: z.object({
         title: z
           .string()
@@ -703,7 +703,7 @@ export function createServer(origin: string, reader: Reader) {
     {
       ...describe("List London venues"),
       description:
-        "The cinemas and venues with something showing: all of them by name, or those near a place, nearest first.",
+        "Use this when someone asks which cinemas there are in London, or which are near a station or venue. Not for cinemas outside London. Returns the cinemas and venues with something showing: all of them by name, or those near a place, nearest first.",
       inputSchema: z.object({
         ...placeInput,
         limit: z

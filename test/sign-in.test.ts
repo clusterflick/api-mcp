@@ -11,6 +11,7 @@ import {
   call,
   connect,
   granted,
+  revoked,
   handleOf,
   logged,
   MCP,
@@ -143,12 +144,19 @@ describe("signing in at the callback", () => {
     ]);
   });
 
-  it("tells a reader without the capability, here, with the way back", async () => {
+  it("connects a reader who was never granted anything", async () => {
     serveSite(undefined, { store: {} });
+    const { callback } = await signInSteps();
+    const back = new URL(callback.headers.get("Location")!);
+    expect(back.searchParams.get("code")).toBeTruthy();
+  });
+
+  it("tells a reader whose access was revoked, here, with the way back", async () => {
+    serveSite(undefined, { store: revoked() });
     const { callback } = await signInSteps();
     expect(callback.status).toBe(403);
     const html = await callback.text();
-    expect(html).toContain("AI assistant access is by invitation");
+    expect(html).toContain("available on your account");
     const back = new URL(
       html.match(/href="([^"]+)"/)![1].replaceAll("&#38;", "&"),
     );
@@ -217,7 +225,7 @@ describe("a connected assistant", () => {
     });
     const token = await signIn();
     const client = await connect(token);
-    store = {};
+    store = revoked();
     // Remembered for five minutes: still answering.
     expect((await call(client, "list_venues")).value).toBeDefined();
     clearCapabilities();

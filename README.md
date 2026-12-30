@@ -14,8 +14,8 @@ A reader asks their assistant "what horror is on near Brixton this weekend?",
 and the assistant asks this Worker. The assistant does the thinking, so
 Clusterflick pays for no model; each tool call is an ordinary Worker request.
 
-Every tool needs a reader signed in, with `assistantAccess`: a capability
-the site grants one account at a time, and invitation-only for now. See
+Every tool needs a reader signed in. Any Clusterflick account will do: they all
+have the `assistantAccess` capability until it's revoked from one. See
 [Sign-in](#sign-in).
 
 It's at `https://mcp.clusterflick.com/mcp`.
@@ -227,8 +227,8 @@ To sign in for real, locally:
 3. `npm run dev`, then point an assistant at `http://localhost:8789/mcp`, for
    example `claude mcp add --transport http clusterflick-local
 http://localhost:8789/mcp`. It reads the live site's listings, and the
-   live project's capabilities: sign in as an account with
-   `assistantAccess`.
+   live project's capabilities: any account that hasn't had
+   `assistantAccess` revoked can sign in.
 
 To read listings from somewhere else, such as a local copy of the site's
 `public/data/`, set the origin: `npx wrangler dev --var

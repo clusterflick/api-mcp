@@ -205,7 +205,14 @@ export const UID = "uid1";
 /** Firestore's documents, by path, as the fake serves them. */
 export type Store = Record<string, Record<string, unknown>>;
 
-/** A reader with the capability, as `grant-capability` writes it. */
+/** A reader whose access was revoked, as `grant-capability` writes it. */
+export const revoked = (uid = UID): Store => ({
+  [`users/${uid}/meta/capabilities`]: {
+    assistantAccess: { revokedAt: 1_794_700_000_000 },
+  },
+});
+
+/** A reader granted the capability before every account had it. */
 export const granted = (uid = UID): Store => ({
   [`users/${uid}/meta/capabilities`]: {
     assistantAccess: { grantedAt: 1_794_700_000_000 },
